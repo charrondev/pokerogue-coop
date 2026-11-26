@@ -1,0 +1,42 @@
+---
+description: Design rules for adding mouse/touch pointer support to pokerogue UI handlers
+alwaysApply: true
+---
+
+# Pointer (mouse/touch) support: design rules
+
+Goal: every menu is usable with a mouse or finger, and the on-screen virtual keypad is removed once that is true.
+
+## Hard constraints
+
+- **Do not rearrange the UI.** Never move, resize, restyle, add or remove existing visual elements. Hit areas are
+  invisible and derived from where things already are. Small touch targets are acceptable for now.
+- **Pointer input must reuse the keyboard path.** A pointer event only calls the handler's existing `setCursor(...)`,
+  `setOptionsCursor(...)`, or `processInput(Button.X)`. Never copy game logic into a click callback.
+- **Keyboard, gamepad and existing behaviour must keep working unchanged.**
+
+## Shared infrastructure
+
+- Use `PointerHitAreaManager` from `src/ui/utils/pointer-hit-areas.ts` (`setRows`, `setOutsideCancel`, `clear`, ...).
+  Extend it if needed rather than hand-rolling `setInteractive` in each handler.
+- Hit areas are invisible `add.rectangle(..., 0xffffff, 0)` objects. Do not use `add.zone` (no test mock exists).
+- Call `ensureCanvasContextMenuDisabled()` in `show()` of any handler that uses right-click.
+- Rebuild hit areas whenever the layout, cursor, scroll offset, visible rows or sub-menu changes. Clear them in `clear()`
+  and whenever the handler stops being active.
+- Ignore pointer input unless the handler is `active` and not `blockInput`, awaiting a prompt, or mid-animation.
+
+## Interaction patterns (pick the matching one)
+
+| Surface | Hover | Click / tap | Right click |
+|---|---|---|---|
+| Vertical option menu | select row | select + activate (`Button.ACTION`) | none |
+| Grid / list of entities (party, starter grid, party icons) | none | 1st click selects, click on the selected item activates | select + activate |
+| Button with a confirmation (Start, Random, ...) | none | 1st click selects (and focuses) it; activate only via the existing confirmation flow | none |
+| Tab or filter header | none | select and open | none |
+| Open dropdown / submenu | select row | select + activate | none |
+
+- **Outside click = cancel** only where the handler already has a cancel path (`Button.CANCEL`); skip it when
+  `blockCancelButton` or equivalent forbids cancelling.
+- Touch has no hover, so a single tap on a vertical menu row must select and activate in one go.
+- A click on a row that is not selectable (disabled, greyed out) does nothing.
+- Back / cancel buttons drawn on screen get a hit area that sends `Button.CANCEL`.

@@ -28,6 +28,7 @@ ignore:
    - .pnpm-store
    - node_modules
    - .vscode
+   - .cursor
    - .github
    - .git
    - assets

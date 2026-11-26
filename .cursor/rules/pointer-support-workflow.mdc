@@ -1,0 +1,39 @@
+---
+description: Workflow, verification and git rules for the pointer support effort and virtual keypad removal
+alwaysApply: true
+---
+
+# Pointer support: workflow and verification
+
+## Order of work
+
+1. **Inventory first.** List every `UiHandler` subclass in `src/ui/handlers/` and `src/ui/settings/`, plus on-canvas
+   interactive elements outside handlers (battle info, flyouts, co-op overlays). Track each as done / n-a in a checklist.
+2. Implement area by area. Reuse the patterns in `pointer-support-design.mdc`; follow `base-option-select-ui-handler.ts`,
+   `party-ui-handler.ts` and `starter-select-ui-handler.ts` as references.
+3. **Remove the virtual keypad last**, only after every handler has a pointer path. Remove: `src/touch-controls.ts` UI,
+   `#touchControls` in `index.html` and `index.css`, the `enableTouchControls` / `moveTouchControls` settings and
+   `move-touch-controls-handler.ts`, quadruple-tap enabling, test helpers (`test/utils/fakeMobile.html`, inputs-handler).
+   Keep anything still imported elsewhere (e.g. `isMobile`, `isIos`) and keep keyboard and gamepad input.
+4. Co-op features (emote, ping, chat, report buttons) are positioned relative to `#touchControls`. Keep them working
+   without it, and do not move them to a different part of the screen.
+
+## Verification before every commit
+
+- `npx tsc --noEmit -p tsconfig.json` must be clean. The only accepted pre-existing errors are in
+  `test/tests/pokemon/pokemon-sprite.test.ts`, and only when `assets/` is missing.
+- Run the affected suites, e.g. `npx vitest --run test/tests/ui` (and any suite for the handler you touched).
+  Never weaken or delete a test to make it pass.
+- Biome runs in the lefthook pre-commit hook; do not bypass it with `--no-verify`.
+- Test mocks must stay in sync: add stubs to `test/mocks/` instead of guarding production code with test-only checks,
+  except for trivial null-safety on `globalScene.input`.
+- State what could not be tested in-game (many handlers have only `todo` tests).
+
+## Git and environment
+
+- Work in `/Users/charrondev/git/pokerogue-coop` on branch `coop-pointer-support`, remote `origin` =
+  `charrondev/pokerogue-coop`. Never push to `spider12223/pokerogue-coop` or `pagefaultgames/*`.
+- Commit one coherent area per commit with a descriptive message, then push to `origin`.
+- Use `pnpm` (lockfile is `pnpm-lock.yaml`). `assets/` and `locales/` are submodules: leave them initialized and
+  never commit changes inside them.
+- Never touch credentials; `gh` is already authenticated.
