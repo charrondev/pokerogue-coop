@@ -4,10 +4,10 @@ import { TextStyle } from "#enums/text-style";
 import { UiMode } from "#enums/ui-mode";
 import type { OptionSelectItem, OptionSelectModeConfig, UIOptionSelectItem } from "#types/ui-types";
 import { MessageUiHandler } from "#ui/message-ui-handler";
+import { PointerHitAreaManager, type PointerRowHitAreaConfig } from "#ui/pointer-hit-areas";
 import { ScrollBar } from "#ui/scroll-bar";
 import { addBBCodeTextObject, getBBCodeFrag, getTextStyleOptions } from "#ui/text";
 import { addWindow } from "#ui/ui-theme";
-import { type PointerRowHitAreaConfig, PointerHitAreaManager } from "#ui/pointer-hit-areas";
 import { fixedInt } from "#utils/common";
 import type BBCodeText from "phaser4-rex-plugins/plugins/gameobjects/tagtext/bbcodetext/BBCodeText";
 
@@ -419,13 +419,13 @@ export abstract class BaseOptionSelectUiHandler<T extends OptionSelectItem> exte
         width: rowWidth,
         height: rowHeight,
         onHover: () => {
-          if (this.blockInput || !this.active) {
+          if (this.blockInput || !this.isPointerInputEnabled()) {
             return;
           }
           this.setCursor(visibleIndex);
         },
         onActivate: () => {
-          if (!this.active) {
+          if (!this.isPointerInputEnabled()) {
             return;
           }
           this.setCursor(visibleIndex);
@@ -435,6 +435,17 @@ export abstract class BaseOptionSelectUiHandler<T extends OptionSelectItem> exte
     }
 
     this.pointerHitAreas.setRows(configs);
+
+    // Lists longer than the visible rows scroll with the mouse wheel, like UP / DOWN
+    if (this.options.length > this.maxOptions) {
+      this.pointerHitAreas.setWheelHandler(direction => {
+        if (!this.blockInput && this.isPointerInputEnabled()) {
+          this.processInput(direction < 0 ? Button.UP : Button.DOWN);
+        }
+      });
+    } else {
+      this.pointerHitAreas.clearWheel();
+    }
   }
 
   private setupOutsideCancelHitArea(): void {
@@ -445,8 +456,11 @@ export abstract class BaseOptionSelectUiHandler<T extends OptionSelectItem> exte
     }
 
     this.outsideCancelHitAreas?.setOutsideCancel(() => {
-      if (!this.active || this.blockInput) {
-        if (this.blockInput && this.config?.canBypassInputDelay) {
+      if (!this.isPointerInputEnabled()) {
+        return;
+      }
+      if (this.blockInput) {
+        if (this.config?.canBypassInputDelay) {
           this.processInput(Button.CANCEL);
         }
         return;

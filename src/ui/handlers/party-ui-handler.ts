@@ -35,8 +35,8 @@ import type { ConfirmModeConfig } from "#types/ui-types";
 import { getLearnableMoveSourceIconFrame } from "#ui/learnable-move-utils";
 import { MessageUiHandler } from "#ui/message-ui-handler";
 import { MoveInfoOverlay } from "#ui/move-info-overlay";
-import { PokemonIconAnimHelper } from "#ui/pokemon-icon-anim-helper";
 import { ensureCanvasContextMenuDisabled, PointerHitAreaManager } from "#ui/pointer-hit-areas";
+import { PokemonIconAnimHelper } from "#ui/pokemon-icon-anim-helper";
 import { addBBCodeTextObject, addTextObject, getTextColor } from "#ui/text";
 import { addWindow } from "#ui/ui-theme";
 import { applyChallenges } from "#utils/challenge-utils";
@@ -1467,7 +1467,7 @@ export class PartyUiHandler extends MessageUiHandler {
   }
 
   private canHandlePartyPointer(): boolean {
-    return this.active && !this.pendingPrompt && !this.blockInput && !this.awaitingActionInput;
+    return this.isPointerInputEnabled() && !this.pendingPrompt && !this.blockInput && !this.awaitingActionInput;
   }
 
   private handlePartySlotPointerActivate(slotIndex: number): void {
