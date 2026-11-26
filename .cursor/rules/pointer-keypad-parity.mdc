@@ -1,0 +1,31 @@
+---
+description: What replaces each virtual keypad button once the keypad is removed, and shared pointer helpers
+alwaysApply: true
+---
+
+# Virtual keypad parity (every keypad function needs a pointer equivalent)
+
+| Keypad | Pointer replacement |
+|---|---|
+| D-pad | hover / click on the item (`setCursor`) |
+| A (ACTION) | click / tap on the item; tap on empty space advances message text (global router) |
+| B (CANCEL) | right-click (global router), outside click where a cancel path exists, on-screen back buttons |
+| Menu | long-press (touch) or hold left button on empty space (global router) |
+| Stats (C), Info (V) in battle | hover / hold on the Pokémon info boxes and arena flyout (battle owner) |
+| Prev / next tab (F / R) in settings, challenges | click the existing tab header / arrows; mouse wheel on lists |
+| Cycle form / gender / shiny / ability / nature / tera (starter select, pokedex, run info) | click the existing label or value that the key changes, which calls `processInput(Button.CYCLE_*)` |
+| Co-op emote / ping | kept as standalone elements (keypad removal step) |
+
+Rules for every handler:
+- If a keypad button did something on your screen, the same thing must be reachable by clicking an element that is
+  already drawn. If nothing suitable is drawn, document the gap in your report instead of adding or moving UI.
+- Scrollable lists: use `PointerHitAreaManager.setWheelHandler` to map the wheel to UP / DOWN (or the handler's scroll).
+
+## Shared helpers (do not duplicate; do not edit them without being asked)
+
+- `UiHandler.createPointerHitAreas(container)` makes a `PointerHitAreaManager` wired to the mouse cursor style.
+- `PointerHitAreaManager`: `setRows`, `setOutsideCancel`, `bringOutsideToTop`, `setWheelHandler`, `clear` (all in
+  `src/ui/utils/pointer-hit-areas.ts`). Always call `.clear()` from the handler's `clear()`.
+- `pressButton(button)` / `holdButton(button)` in `src/ui/utils/pointer-input.ts` simulate a real key press through the
+  global input path (use for global shortcuts; inside a handler call its own `processInput`).
+- Hover that changes the selection should `ui.playSelect()` only when the cursor actually changed.
