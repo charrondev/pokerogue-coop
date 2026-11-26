@@ -18,7 +18,6 @@ import { getLocalBounds, getRowValueHitAreas, getTabMenuHitAreas } from "#ui/set
 import { TabMenu } from "#ui/tab-menu";
 import { addTextObject, getTextColor } from "#ui/text";
 import { addWindow } from "#ui/ui-theme";
-import { hasTouchscreen } from "#utils/app-utils";
 import { capitalizeFirstLetter } from "#utils/strings";
 import i18next from "i18next";
 import Phaser from "phaser";
@@ -68,11 +67,7 @@ export class BaseSettingsUiHandler extends MessageUiHandler {
 
     this.category = category;
 
-    if (hasTouchscreen()) {
-      this.uiItems = uiItems;
-    } else {
-      this.uiItems = uiItems.filter(uiItem => !uiItem.touchscreenOnly);
-    }
+    this.uiItems = uiItems;
 
     this.title = capitalizeFirstLetter(category);
   }

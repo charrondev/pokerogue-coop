@@ -218,6 +218,10 @@ export class SettingsManager {
           this._settings.coop = { ...this._settings.coop, ...coop };
         }
         moveCoopSwitches(this._settings, coop);
+        // The on-screen touch controls are gone; a saved choice about them no longer means anything
+        const storedGeneral = this._settings.general as unknown as Record<string, unknown>;
+        const removedKey = "enableTouchControls";
+        delete storedGeneral[removedKey];
       } catch (err) {
         console.error("Error loading settings from local storage:", err);
       }

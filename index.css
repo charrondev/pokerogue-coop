@@ -13,8 +13,7 @@
 
 html,
 body,
-#app,
-#touchControls {
+#app {
   touch-action: none;
 }
 
@@ -116,31 +115,16 @@ body {
 }
 
 /*
-  Supports automatic vertical centering as suggested in PR#1114, but only via CSS
-
-  Condition factorized to deduce CSS rules:
-  true if (isLandscape && !isMobile() && !hasTouchscreen() || (hasTouchscreen() && !isTouchControlsEnabled))
+  Supports automatic vertical centering as suggested in PR#1114, but only via CSS:
+  the game is centered vertically on a landscape device with a fine pointer.
 */
 
-/* isLandscape && !isMobile() && !hasTouchscreen() */
 @media (orientation: landscape) and (pointer: fine) {
   #app {
     align-items: center;
   }
 }
 
-@media (pointer: coarse) {
-  /* hasTouchscreen() && !isTouchControlsEnabled */
-  body:has(> #touchControls.visible) #app {
-    align-items: start;
-  }
-
-  body:has(> #touchControls.visible) #app > div:first-child {
-    transform-origin: top !important;
-  }
-}
-
-#layout:fullscreen #dpad,
 #layout:fullscreen {
   bottom: 6rem;
 }
@@ -166,306 +150,6 @@ input {
 input:-internal-autofill-selected {
   -webkit-background-clip: text;
   background-clip: text;
-}
-
-/* Touch Controls: */
-
-#touchControls {
-  --text-shadow-size: 0.65vh;
-  --controls-size: 10vh;
-  --touch-control-opacity: 0.6;
-
-  --controls-padding: 1rem;
-
-  --controls-size-with-padding: calc(
-    var(--controls-size) +
-    var(--controls-padding)
-  );
-  --controls-size-with-wide-padding: calc(
-    var(--controls-size) *
-    1.2 +
-    var(--controls-padding)
-  );
-  --control-group-extra-size: calc(var(--controls-size) * 0.8);
-  --control-group-extra-wide-size: calc(var(--controls-size) * 1.2);
-
-  --control-group-extra-2-offset: calc(
-    var(--controls-size-with-padding) +
-    (var(--controls-size) - var(--control-group-extra-size)) /
-    2
-  );
-  --control-group-extra-1-offset: calc(
-    var(--controls-padding) +
-    (var(--controls-size) - var(--control-group-extra-size)) /
-    2
-  );
-
-  --small-control-size: calc(var(--controls-size) / 3);
-  --rect-control-size: calc(var(--controls-size) * 0.74);
-
-  font-family: "emerald";
-  font-size: var(--controls-size);
-  text-shadow: var(--color-dark) var(--text-shadow-size) var(--text-shadow-size);
-  color: var(--color-light);
-}
-
-@media (orientation: landscape) {
-  #touchControls {
-    --controls-size: 20vh;
-    --text-shadow-size: 1.3vh;
-    --small-button-offset: 4vh;
-  }
-}
-
-#touchControls:not(.visible) {
-  display: none;
-}
-
-#touchControls .active {
-  opacity: var(--touch-control-opacity);
-}
-
-.control-group {
-  position: fixed;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-around;
-  align-items: center;
-  width: var(--controls-size);
-}
-
-.control-group-dpad {
-  width: calc(2 * var(--controls-size));
-  height: calc(2 * var(--controls-size));
-}
-
-.control-group-extra {
-  width: var(--control-group-extra-size);
-  height: var(--control-group-extra-size);
-}
-
-/* Hide buttons on specific UIs */
-
-/* Show #apadPreviousTab and #apadNextTab only in settings, except in touch configuration panel */
-#touchControls:not([data-ui-mode^="SETTINGS"], [data-ui-mode="CHALLENGE_SELECT"]) #apadPreviousTab,
-#touchControls:not([data-ui-mode^="SETTINGS"], [data-ui-mode="CHALLENGE_SELECT"]) #apadNextTab,
-#touchControls:is([data-configuring]) #apadPreviousTab,
-#touchControls:is([data-configuring]) #apadNextTab {
-  display: none;
-}
-
-/* Show #apadInfo only in battle */
-#touchControls:not([data-ui-mode="COMMAND"]):not([data-ui-mode="FIGHT"]):not(
-    [data-ui-mode="BALL"]
-  ):not([data-ui-mode="TARGET_SELECT"])
-  #apadInfo {
-  display: none;
-}
-
-/* Show #apadStats only in battle and shop */
-#touchControls:not([data-ui-mode="COMMAND"]):not([data-ui-mode="FIGHT"]):not(
-    [data-ui-mode="BALL"]
-  ):not([data-ui-mode="TARGET_SELECT"]):not([data-ui-mode="MODIFIER_SELECT"])
-  #apadStats {
-  display: none;
-}
-
-/* Show cycle buttons only on the UIs that use them (starter select, Pokedex, run info) and on touch configuration panel */
-#touchControls:not([data-configuring]):not(
-    [data-ui-mode="STARTER_SELECT"],
-    [data-ui-mode="POKEDEX"],
-    [data-ui-mode="POKEDEX_PAGE"]
-  )
-  #apadOpenFilters,
-#touchControls:not([data-configuring]):not(
-    [data-ui-mode="STARTER_SELECT"],
-    [data-ui-mode="POKEDEX"],
-    [data-ui-mode="POKEDEX_PAGE"],
-    [data-ui-mode="RUN_INFO"]
-  )
-  #apadCycleForm,
-#touchControls:not([data-configuring]):not(
-    [data-ui-mode="STARTER_SELECT"],
-    [data-ui-mode="POKEDEX"],
-    [data-ui-mode="POKEDEX_PAGE"],
-    [data-ui-mode="RUN_INFO"]
-  )
-  #apadCycleShiny,
-#touchControls:not([data-configuring]):not([data-ui-mode="STARTER_SELECT"])
-  #apadCycleNature,
-#touchControls:not([data-configuring]):not(
-    [data-ui-mode="STARTER_SELECT"],
-    [data-ui-mode="POKEDEX_PAGE"],
-    [data-ui-mode="RUN_INFO"]
-  )
-  #apadCycleAbility,
-#touchControls:not([data-configuring]):not(
-    [data-ui-mode="STARTER_SELECT"],
-    [data-ui-mode="POKEDEX_PAGE"]
-  )
-  #apadCycleGender,
-#touchControls:not([data-configuring]):not(
-    [data-ui-mode="STARTER_SELECT"],
-    [data-ui-mode="POKEDEX"],
-    [data-ui-mode="POKEDEX_PAGE"]
-  )
-  #apadCycleTera {
-  display: none;
-}
-
-/* Configuration toolbar */
-
-#configToolbar {
-  width: 100%;
-  position: fixed;
-  /* Fixed to the viewport, so it doesn't pick up body's safe-area padding */
-  top: calc(1rem + env(safe-area-inset-top));
-  left: 0;
-  z-index: 9;
-  user-select: none;
-}
-
-#configToolbar .column {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10%;
-  padding: 0 var(--controls-padding);
-}
-
-#configToolbar .button-row {
-  display: flex;
-  justify-content: space-evenly;
-  width: 100%;
-}
-
-#configToolbar .info-row {
-  display: flex;
-  justify-content: flex-start;
-  width: 100%;
-}
-
-#configToolbar .button {
-  z-index: 3;
-  background-color: var(--color-base);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  text-align: center;
-  border-radius: 10%;
-  height: var(--small-control-size);
-  font-size: var(--small-control-size);
-  border-radius: 8px;
-  padding: 2px 8px;
-  text-shadow: var(--color-dark) calc(var(--text-shadow-size) / 3)
-    calc(var(--text-shadow-size) / 3);
-}
-
-#configToolbar .button:active {
-  opacity: var(--touch-control-opacity);
-}
-
-#configToolbar .orientation-label {
-  font-size: var(--small-control-size);
-  text-shadow: var(--color-dark) calc(var(--text-shadow-size) / 3)
-    calc(var(--text-shadow-size) / 3);
-}
-
-/* dpad */
-#dpad {
-  z-index: 3;
-  opacity: 0.8;
-}
-
-#dpad svg {
-  width: calc(2 * var(--controls-size));
-  height: calc(2 * var(--controls-size));
-  fill: var(--color-base);
-}
-
-/* apad buttons */
-
-.apad-button {
-  background-color: var(--color-base);
-  border-radius: 50%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  right: 0;
-  bottom: 0;
-  width: var(--controls-size);
-  height: var(--controls-size);
-  opacity: 0.8;
-  border-radius: 8px;
-}
-
-.apad-small {
-  width: var(--small-control-size);
-  height: var(--small-control-size);
-}
-
-.apad-label {
-  user-select: none;
-  height: 100%;
-  margin-right: -2px;
-}
-
-.apad-small > .apad-label {
-  font-size: var(--small-control-size);
-  text-shadow: var(--color-dark) calc(var(--text-shadow-size) / 3)
-    calc(var(--text-shadow-size) / 3);
-}
-
-.apad-rectangle {
-  text-align: center;
-  width: var(--rect-control-size);
-  height: var(--small-control-size);
-}
-
-.apad-square {
-  width: var(--small-control-size);
-  height: var(--small-control-size);
-}
-
-.apad-circle {
-  width: var(--controls-size);
-  height: var(--controls-size);
-  border-radius: 50%;
-}
-
-/* Defaults:*/
-
-#control-group-dpad {
-  left: var(--controls-padding);
-  bottom: var(--controls-padding);
-}
-
-#control-group-action {
-  right: var(--controls-padding);
-  bottom: var(--controls-size-with-padding);
-}
-
-#control-group-cancel {
-  right: var(--controls-size-with-wide-padding);
-  bottom: var(--controls-padding);
-}
-
-#control-group-extra-1 {
-  right: var(--control-group-extra-1-offset);
-  bottom: var(--control-group-extra-1-offset);
-}
-
-#control-group-extra-2 {
-  width: var(--control-group-extra-wide-size);
-  right: var(--control-group-extra-2-offset);
-  bottom: var(--control-group-extra-2-offset);
-}
-
-/* Layout */
-
-#layout:fullscreen #dpad,
-#layout:fullscreen #apad {
-  bottom: 6rem;
 }
 
 input:-internal-autofill-selected {
@@ -550,7 +234,20 @@ a {
   animation: blink normal 4s infinite ease-in-out; /* Opera and prob css3 final iteration */
 }
 
-/* co-op: the emote and ping buttons of the touch pad (src/coop/cosmetic/touch-emote.ts); only while a co-op run is linked */
+/*
+  co-op: the emote and ping buttons of a touch screen (src/coop/cosmetic/touch-emote.ts); only while a co-op run is linked,
+  and only on a touch screen. They keep the look and the place they had on the old on-screen pad.
+*/
+:root {
+  --coop-touch-size: 3.33vh;
+}
+
+@media (orientation: landscape) {
+  :root {
+    --coop-touch-size: 6.66vh;
+  }
+}
+
 #coopEmoteTouch,
 #coopPingTouch {
   display: none;
@@ -558,15 +255,41 @@ a {
   top: 8px;
   right: 8px;
   z-index: 4;
+  justify-content: center;
+  align-items: center;
+  width: var(--coop-touch-size);
+  height: var(--coop-touch-size);
+  background-color: var(--color-base);
+  border-radius: 50%;
+  opacity: 0.8;
+  font-family: "emerald";
+  font-size: var(--coop-touch-size);
+  color: var(--color-light);
+  text-shadow: var(--color-dark) calc(var(--coop-touch-size) / 10) calc(var(--coop-touch-size) / 10);
+  touch-action: none;
+  user-select: none;
+}
+
+#coopEmoteTouch:active,
+#coopPingTouch:active {
+  opacity: 0.6;
 }
 
 #coopPingTouch {
-  right: calc(16px + var(--small-control-size));
+  right: calc(16px + var(--coop-touch-size));
 }
 
-#touchControls.coop-linked #coopEmoteTouch,
-#touchControls.coop-linked #coopPingTouch {
-  display: flex;
+#coopEmoteTouch .coop-touch-label,
+#coopPingTouch .coop-touch-label {
+  height: 100%;
+  margin-right: -2px;
+}
+
+@media (pointer: coarse) {
+  body.coop-linked #coopEmoteTouch,
+  body.coop-linked #coopPingTouch {
+    display: flex;
+  }
 }
 
 /* co-op: "Report a problem" (src/coop/diagnostics/report-button.ts), at the top left, quiet until it is pointed at */
@@ -595,7 +318,7 @@ a {
 }
 
 /* the starter select has its species number at the top left, and nothing at the bottom left */
-#touchControls[data-ui-mode="STARTER_SELECT"] ~ #coopReport {
+body[data-ui-mode="STARTER_SELECT"] #coopReport {
   top: auto;
   bottom: 6px;
 }
@@ -634,18 +357,16 @@ a {
   display: none;
 }
 
-/* a touch screen that shows its controls puts the game's picture at the top */
+/* on a touch screen the chat sits below the emote and ping buttons, which are at the top */
 @media (pointer: coarse) {
-  body:has(> #touchControls.visible) #coopChat {
-    --game-top: 0px;
-    /* below the emote and ping buttons of the touch controls, which sit at the top */
+  body.coop-linked #coopChat {
     --chat-least-top: 44px;
     top: max(var(--chat-least-top), calc(var(--game-top) + var(--game-h) * 0.125));
   }
 }
 
 /* the starter select has only its filter bar in that corner, and its party column below it */
-#touchControls[data-ui-mode="STARTER_SELECT"] ~ #coopChat {
+body[data-ui-mode="STARTER_SELECT"] #coopChat {
   top: max(var(--chat-least-top, 0px), calc(var(--game-top) + 6px));
 }
 

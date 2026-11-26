@@ -2,9 +2,9 @@ import "#app/polyfills"; // All polyfills MUST be loaded first for side effects
 import "#init/init-manifest"; // initializes the manifest, must be done *before* i18n is initialized due to being used for caching
 import "#app/i18n"; // Initializes i18n on import
 
-import { enableTouchControlsOnQuadrupleTap, isMobile, preventDoubleTapZoom } from "#app/touch-controls";
 import { isBeta, isDev } from "#constants/app-constants";
 import { version } from "#package.json";
+import { isMobile, preventDoubleTapZoom } from "#utils/app-utils";
 import Phaser from "phaser";
 import BBCodeTextPlugin from "phaser4-rex-plugins/plugins/bbcodetext-plugin";
 import InputTextPlugin from "phaser4-rex-plugins/plugins/inputtext-plugin";
@@ -16,13 +16,14 @@ if (isBeta || isDev) {
 }
 
 preventDoubleTapZoom();
-enableTouchControlsOnQuadrupleTap();
 
 async function startGame(): Promise<void> {
   const { initSettingsManager } = await import("#app/global-settings-manager");
   const { initGlobalAudioManager } = await import("#app/global-audio-manager");
 
   await initSettingsManager();
+  // co-op: the emote and ping buttons of a touch screen
+  void import("#coop/cosmetic/touch-emote").then(({ installTouchEmoteButtons }) => installTouchEmoteButtons());
   const audioManager = await initGlobalAudioManager();
   // `window.__coop` for the end-to-end test and debugging. `import.meta.env.DEV` is replaced by `false` in every build,
   // and so is `VITE_COOP_E2E` unless the image for the browser tests asks for it (D22), so the module is not even emitted

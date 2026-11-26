@@ -209,25 +209,24 @@ describe("Co-op: the ping and emote hotkeys are buttons that can be rebound (D16
 
 describe("Co-op: the emote button of a touch screen (D16)", () => {
   it("is shown while a run is linked and taken away when it is over", () => {
-    document.body.innerHTML = '<div id="touchControls"><div id="coopEmoteTouch" data-key="COOP_EMOTE"></div></div>';
-    const pad = document.getElementById("touchControls")!;
-    expect(pad.classList.contains(TOUCH_EMOTE_CLASS)).toBe(false);
+    document.body.innerHTML = '<div id="coopEmoteTouch"></div>';
+    const page = document.body;
+    expect(page.classList.contains(TOUCH_EMOTE_CLASS)).toBe(false);
     setTouchEmoteVisible(true);
-    expect(pad.classList.contains(TOUCH_EMOTE_CLASS)).toBe(true);
+    expect(page.classList.contains(TOUCH_EMOTE_CLASS)).toBe(true);
     setTouchEmoteVisible(true);
-    expect(pad.classList.contains(TOUCH_EMOTE_CLASS)).toBe(true);
+    expect(page.classList.contains(TOUCH_EMOTE_CLASS)).toBe(true);
     setTouchEmoteVisible(false);
-    expect(pad.classList.contains(TOUCH_EMOTE_CLASS)).toBe(false);
+    expect(page.classList.contains(TOUCH_EMOTE_CLASS)).toBe(false);
   });
 
-  it("is a button of the pad that the game's touch controls bind to the emote button, and the ping beside it", () => {
+  it("has game buttons for the emote wheel and the ping that the two touch buttons press", () => {
     expect(Object.hasOwn(Button, "COOP_EMOTE")).toBe(true);
-    // `TouchControl` binds every element with a `data-key` and looks the name up in `Button`
     expect(Button[Button.COOP_EMOTE]).toBe("COOP_EMOTE");
     expect(Button[Button.COOP_PING]).toBe("COOP_PING");
   });
 
-  it("does nothing where there is no page, and nothing breaks where the pad is missing", () => {
+  it("does nothing where there is no page, and nothing breaks where the buttons are missing", () => {
     document.body.innerHTML = "";
     expect(() => setTouchEmoteVisible(true)).not.toThrow();
   });

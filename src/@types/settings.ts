@@ -39,7 +39,6 @@ export interface GeneralSettings {
   dexForDevs: boolean;
   eggSkipPreference: EggSkipPreference;
   enableRetries: boolean;
-  enableTouchControls: boolean;
   enableTutorials: boolean;
   enableVibration: boolean;
   expGainsSpeed: ExpGainsSpeed;
@@ -147,7 +146,6 @@ export interface SettingsUiItem<K = AnySettingKey> {
   /** Indicates if a settings change requires a reload */
   requiresReload?: boolean;
   /** Whether the setting is only available on devices supporting touchscreen. */
-  touchscreenOnly?: boolean;
   /**
    * Specifies the behavior when navigating left/right at the boundaries of the option:
    *
@@ -168,8 +166,8 @@ export type AnySettingKey =
   | GamepadSettingsKey
   | CoopSettingsKey;
 
-/** All keys for the general settings + `"moveTouchControls"` */
-export type GeneralSettingsKey = keyof GeneralSettings | "moveTouchControls";
+/** All keys for the general settings */
+export type GeneralSettingsKey = keyof GeneralSettings;
 
 /** All keys for the display settings + `"language"` */
 export type DisplaySettingsKey = keyof DisplaySettings | "language";

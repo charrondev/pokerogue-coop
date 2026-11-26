@@ -31,7 +31,7 @@ const CRITICAL_STYLE = `
     @media (display-mode: fullscreen) {
       body { background: #000000; }
     }
-    #touchControls:not(.visible) { display: none; }
+    #coopEmoteTouch, #coopPingTouch { display: none; }
   </style>`;
 
 /**

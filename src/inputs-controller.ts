@@ -1,7 +1,6 @@
 import { eventBus } from "#app/event-bus";
 import { globalScene } from "#app/global-scene";
 import { settings } from "#app/global-settings-manager";
-import { TouchControl } from "#app/touch-controls";
 import { isDev } from "#constants/app-constants";
 import { bindCoopHotkeys } from "#coop/cosmetic/hotkey-names";
 import { Button } from "#enums/buttons";
@@ -32,9 +31,9 @@ import type {
   SelectedDevice,
 } from "#types/inputs";
 import type { AnySettingKey } from "#types/settings";
+import { applyDocumentUiTheme } from "#ui/document-ui-theme";
 import type { SettingsGamepadUiHandler } from "#ui/gamepad-settings-ui-handler";
 import type { SettingsKeyboardUiHandler } from "#ui/keyboard-settings-ui-handler";
-import { MoveTouchControlsHandler } from "#ui/move-touch-controls-handler";
 import { deepCopy } from "#utils/data";
 import { getEnumValues } from "#utils/enums";
 import Phaser from "phaser";
@@ -78,8 +77,6 @@ export class InputsController {
 
   public lastSource = "keyboard";
   private readonly inputInterval: NodeJS.Timeout[] = [];
-  private touchControls: TouchControl;
-  public moveTouchControlsHandler: MoveTouchControlsHandler;
 
   /**
    * Initializes a new instance of the game control system, setting up initial state and configurations.
@@ -164,19 +161,14 @@ export class InputsController {
       ?.on("keydown", this.keyboardKeyDown, this)
       .on("keyup", this.keyboardKeyUp, this);
 
-    this.touchControls = new TouchControl();
-    this.moveTouchControlsHandler = new MoveTouchControlsHandler(this.touchControls);
-    this.touchControls.render();
+    applyDocumentUiTheme();
 
     this.setGamepadSupport(settings.gamepad.enabled);
 
     eventBus.on("settings/update/success", ({ category, key, value }: SettingsUpdateEventArgs) => {
       const uiKeys: readonly AnySettingKey[] = ["uiWindowStyle", "uiTheme"];
       if (category === "display" && uiKeys.includes(key)) {
-        this.touchControls.render();
-      } else if (category === "general" && key === "enableTouchControls" && value === true) {
-        // Apply theme styling that is skipped at startup if touch controls were disabled
-        this.touchControls.render();
+        applyDocumentUiTheme();
       } else if (category === "gamepad" && key === "enabled" && typeof value === "boolean") {
         this.setGamepadSupport(value);
       }
@@ -192,7 +184,6 @@ export class InputsController {
    */
   loseFocus(): void {
     this.deactivatePressedKey();
-    this.touchControls.deactivatePressedKey();
   }
 
   /**

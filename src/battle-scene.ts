@@ -341,14 +341,6 @@ export class BattleScene extends SceneBase {
         return;
       }
 
-      if (key === "enableTouchControls") {
-        const touchControls = document.getElementById("touchControls");
-        if (touchControls && typeof value === "boolean") {
-          touchControls.classList.toggle("visible", value);
-        }
-        return;
-      }
-
       if (key === "uiWindowStyle" && typeof value === "number") {
         updateWindowType(value as UiWindowStyle);
         return;

@@ -35,9 +35,6 @@ const tutorialHandlers = {
   },
   [Tutorial.ACCESS_MENU]: () => {
     return new Promise<void>(resolve => {
-      if (settings.general.enableTouchControls) {
-        return resolve();
-      }
       globalScene
         .showFieldOverlay(1000)
         .then(() =>

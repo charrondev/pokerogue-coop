@@ -31,7 +31,6 @@ const defaultGeneralSettings: GeneralSettings = {
   dexForDevs: false,
   eggSkipPreference: EggSkipPreference.ASK,
   enableRetries: false,
-  enableTouchControls: true, // auto
   enableTutorials: import.meta.env.VITE_BYPASS_TUTORIAL !== "1",
   enableVibration: false,
   expGainsSpeed: ExpGainsSpeed.DEFAULT,

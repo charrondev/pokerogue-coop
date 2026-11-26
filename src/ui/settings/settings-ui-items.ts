@@ -193,31 +193,6 @@ export const generalSettingsUiItems: SettingsUiItem<GeneralSettingsKey>[] = [
     options: useAutoDisabledOptions(),
   },
   {
-    key: "enableTouchControls",
-    label: t("settings:touchControls"),
-    options: useAutoDisabledOptions(
-      {},
-      { requiresConfirmation: true, confirmationMessage: t("settings:confirmDisableTouch") },
-    ),
-    touchscreenOnly: true,
-  },
-  {
-    key: "moveTouchControls",
-    label: t("settings:moveTouchControls"),
-    options: [
-      {
-        value: 0,
-        // Replaced with the actual label in `GeneralSettingsUiHandler#updateMoveTouchControlsSettingsLabel`
-        label: "ORIENTATION",
-      },
-      {
-        value: 1,
-        label: t("settings:configure"),
-      },
-    ],
-    touchscreenOnly: true,
-  },
-  {
     key: "preferBatonPass",
     label: t("settings:preferBatonPass"),
     options: useOnOffOptions(),

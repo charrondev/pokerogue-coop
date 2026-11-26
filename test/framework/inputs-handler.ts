@@ -1,10 +1,7 @@
 import type { BattleScene } from "#app/battle-scene";
 import type { InputsController } from "#app/inputs-controller";
-import { TouchControl } from "#app/touch-controls";
 import { PAD_XBOX360 } from "#inputs/pad-xbox360";
 import { holdOn } from "#test/utils/game-manager-utils";
-import fs from "node:fs";
-import { JSDOM } from "jsdom";
 import Phaser from "phaser";
 
 interface LogEntry {
@@ -19,24 +16,13 @@ export class InputsHandler {
   public log: LogEntry[] = [];
   public logUp: LogEntry[] = [];
   private fakePad: Fakepad;
-  private fakeMobile: FakeMobile;
 
   constructor(scene: BattleScene) {
     this.scene = scene;
     this.inputController = this.scene.inputController;
     this.fakePad = new Fakepad(PAD_XBOX360);
-    this.fakeMobile = new FakeMobile();
     this.scene.input.gamepad?.gamepads.push(this.fakePad);
     this.init();
-  }
-
-  pressTouch(button: string, duration: number): Promise<void> {
-    return new Promise(async resolve => {
-      this.fakeMobile.touchDown(button);
-      await holdOn(duration);
-      this.fakeMobile.touchUp(button);
-      resolve();
-    });
   }
 
   pressGamepadButton(button: number, duration: number): Promise<void> {
@@ -58,8 +44,6 @@ export class InputsHandler {
   }
 
   init(): void {
-    const touchControl = new TouchControl();
-    touchControl.deactivatePressedKey(); //test purpose
     this.events = this.inputController.events;
     this.scene.input.gamepad?.emit("connected", this.fakePad);
     this.listenInputs();
@@ -93,34 +77,5 @@ class Fakepad extends Phaser.Input.Gamepad.Gamepad {
     super(undefined, { ...pad, buttons: pad.deviceMapping, axes: [] }); //TODO: resolve ts-ignore
     this.id = "xbox_360_fakepad";
     this.index = 0;
-  }
-}
-
-class FakeMobile {
-  constructor() {
-    const fakeMobilePage = fs.readFileSync("./test/utils/fakeMobile.html", { encoding: "utf8", flag: "r" });
-    const dom = new JSDOM(fakeMobilePage);
-    Object.defineProperty(window, "document", {
-      value: dom.window.document,
-      configurable: true,
-    });
-  }
-
-  touchDown(button: string) {
-    const node = document.querySelector(`[data-key][id='${button}']`);
-    if (!node) {
-      return;
-    }
-    const event = new Event("pointerdown");
-    node.dispatchEvent(event);
-  }
-
-  touchUp(button: string) {
-    const node = document.querySelector(`[data-key][id='${button}']`);
-    if (!node) {
-      return;
-    }
-    const event = new Event("pointerup");
-    node.dispatchEvent(event);
   }
 }

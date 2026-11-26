@@ -121,6 +121,13 @@ const noTransitionModes = [
   UiMode.COOP_TRADE,
 ];
 
+/** Publish the current UI mode on `<body>`, where `index.css` places some page elements by it */
+function setDocumentUiMode(mode: UiMode): void {
+  if (typeof document !== "undefined" && document.body) {
+    document.body.dataset.uiMode = UiMode[mode];
+  }
+}
+
 // biome-ignore lint/style/useNamingConvention: a unique case (only 2 letters)
 export class UI extends Phaser.GameObjects.Container {
   private _mode: UiMode = UiMode.MESSAGE;
@@ -575,10 +582,7 @@ export class UI extends Phaser.GameObjects.Container {
             globalScene.updateGameInfo();
           }
           this._mode = mode;
-          const touchControls = document?.getElementById("touchControls");
-          if (touchControls) {
-            touchControls.dataset.uiMode = UiMode[mode];
-          }
+          setDocumentUiMode(mode);
           this.getHandler().show(args);
         }
         resolve();
@@ -668,10 +672,7 @@ export class UI extends Phaser.GameObjects.Container {
         this.getHandler().clear();
         this._mode = this._modeChain.pop()!; // TODO: is this bang correct?
         globalScene.updateGameInfo();
-        const touchControls = document.getElementById("touchControls");
-        if (touchControls) {
-          touchControls.dataset.uiMode = UiMode[this._mode];
-        }
+        setDocumentUiMode(this._mode);
         resolve(true);
       };
 
