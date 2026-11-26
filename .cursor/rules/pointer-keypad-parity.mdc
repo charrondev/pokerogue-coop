@@ -28,4 +28,7 @@ Rules for every handler:
   `src/ui/utils/pointer-hit-areas.ts`). Always call `.clear()` from the handler's `clear()`.
 - `pressButton(button)` / `holdButton(button)` in `src/ui/utils/pointer-input.ts` simulate a real key press through the
   global input path (use for global shortcuts; inside a handler call its own `processInput`).
+- Every pointer callback (hover, click, right click, outside, wheel) must first check `this.isPointerInputEnabled()`
+  (active AND the handler of the top UI mode). `setModeWithoutClear` and overlays keep lower handlers `active`, so
+  `active` alone lets clicks leak through to menus that are visually covered or inactive.
 - Hover that changes the selection should `ui.playSelect()` only when the cursor actually changed.
