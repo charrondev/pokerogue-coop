@@ -65,13 +65,13 @@ pnpm install
 |---|---|
 | Game with hot reload | `pnpm start:dev` (http://localhost:8000) |
 | Relay for the dev game | `pnpm coop:server` (in a second terminal) |
-| Production build | `VITE_BYPASS_LOGIN=1 VITE_SOURCE_URL=<this repo's URL> pnpm build` (into `dist/`) |
+| Production build | `VITE_BYPASS_LOGIN=1 VITE_SOURCE_URL=<this repo's URL> pnpm build` (into `dist/`; local accounts, as the website). For accounts on the server: `VITE_BYPASS_LOGIN=0 VITE_COOP_ACCOUNTS=1 VITE_SERVER_URL=/coop/api` as well, and run the server with `SAVE_DIR` |
 | Serve `dist/` and the relay on one port | `pnpm coop:serve` (http://localhost:8080) |
 | Docker image | `docker build -t pokerogue-coop --build-arg VITE_SOURCE_URL=<this repo's URL> .` |
 
 A production build stops without `VITE_SOURCE_URL` (an `http(s)` address): the title screen links to the source, as the
 AGPL asks of anyone who hosts a modified version. `VITE_BYPASS_LOGIN=1` keeps the accounts in the browser (there is no
-account server). In PowerShell: `$env:VITE_BYPASS_LOGIN="1"; $env:VITE_SOURCE_URL="https://github.com/<you>/pokerogue-coop"; pnpm build`.
+account server); the Docker image and the Windows pack use the accounts of `coop-server` instead (`docs/coop/HOSTING.md`). In PowerShell: `$env:VITE_BYPASS_LOGIN="1"; $env:VITE_SOURCE_URL="https://github.com/<you>/pokerogue-coop"; pnpm build`.
 
 ## Tests
 

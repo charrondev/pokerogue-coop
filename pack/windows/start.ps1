@@ -63,7 +63,7 @@ foreach ($file in @($node, $server, (Join-Path $game "index.html"))) {
   }
 }
 
-# The host's browser keeps the accounts and the saved run per address: the same port every time keeps the same saves
+# The host's browser keeps the saved run per address (the account is the server's, SAVE_DIR below): the same port every time keeps it
 $port = 8080
 if (-not (Test-PortFree $port)) {
   $port = (8081..8099 | Where-Object { Test-PortFree $_ } | Select-Object -First 1)
@@ -78,6 +78,9 @@ $local = "http://127.0.0.1:$port"
 $env:PORT = "$port"
 $env:HOST = "127.0.0.1"
 $env:STATIC_DIR = $game
+# The players' accounts and saves (D48): kept in the pack's own "saves" folder, so they are there at the next start whatever
+# address or port the game is opened on (you and your friend each make an account in the game and log in)
+$env:SAVE_DIR = Join-Path $root "saves"
 $env:NODE_ENV = "production"
 
 Say "Starting the game server..."

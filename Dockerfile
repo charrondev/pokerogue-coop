@@ -8,7 +8,7 @@
 #
 #   docker build -t pokerogue-coop --build-arg VITE_SOURCE_URL=https://github.com/you/pokerogue-coop \
 #     --build-arg COOP_GIT_SHA=$(git rev-parse HEAD) .
-#   docker run --rm -p 8080:8080 pokerogue-coop
+#   docker run --rm -p 8080:8080 -v pokerogue-data:/data pokerogue-coop
 #
 # The build context must be a checkout with its submodules (assets/ and locales/): `git submodule update --init --recursive`.
 # The upstream development image is `Dockerfile.dev`.
@@ -42,8 +42,12 @@ ARG COOP_GIT_SHA=
 ARG COOP_DIRTY_HASH=
 # 1: the image of the browser tests, which has the debug API (window.__coop). Never deploy it.
 ARG COOP_E2E=0
-# A deploy has no account server: the saves stay in the browser
-ENV VITE_BYPASS_LOGIN=1 \
+# Accounts (D48): the game logs in to this server's own account API (`/coop/api` of the same origin) and keeps every player's
+# saves in SAVE_DIR. 1: players are guests with saves in their browser, as the website's build (the browser tests use this).
+ARG BYPASS_LOGIN=0
+ENV VITE_BYPASS_LOGIN=${BYPASS_LOGIN} \
+    VITE_COOP_ACCOUNTS=1 \
+    VITE_SERVER_URL=/coop/api \
     VITE_SOURCE_URL=${VITE_SOURCE_URL} \
     VITE_COOP_E2E=${COOP_E2E} \
     COOP_GIT_SHA=${COOP_GIT_SHA} \
@@ -59,7 +63,8 @@ RUN mkdir -p /out/node_modules && cp -rL coop-server/node_modules/ws /out/node_m
 FROM node:${NODE_VERSION}-alpine AS runtime
 ENV NODE_ENV=production \
     PORT=8080 \
-    STATIC_DIR=/app/dist
+    STATIC_DIR=/app/dist \
+    SAVE_DIR=/data
 WORKDIR /app
 COPY --from=build --chown=node:node /out/node_modules ./coop-server/node_modules
 COPY --chown=node:node coop-server/package.json ./coop-server/package.json
@@ -67,6 +72,10 @@ COPY --chown=node:node coop-server/src ./coop-server/src
 # The reader of the players' logs (D26): docker exec pokerogue node coop-server/scripts/log-view.ts ...
 COPY --chown=node:node coop-server/scripts/log-view.ts ./coop-server/scripts/log-view.ts
 COPY --from=build --chown=node:node /app/dist ./dist
+# The players' accounts and saves (D48): the one thing that is kept. Mount a volume here (-v pokerogue-data:/data) or it is lost with the
+# container. Created for `node` so that a fresh volume is writable.
+RUN mkdir /data && chown node:node /data
+VOLUME /data
 USER node
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s \

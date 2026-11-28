@@ -38,7 +38,10 @@ jobs:
         run: pnpm build
         env:
           NODE_ENV: production
-          VITE_BYPASS_LOGIN: "1"
+          # Accounts on the pack's own server (D48): the game logs in at /coop/api of the address it is opened on
+          VITE_BYPASS_LOGIN: "0"
+          VITE_COOP_ACCOUNTS: "1"
+          VITE_SERVER_URL: /coop/api
           VITE_SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}
           COOP_GIT_SHA: ${{ github.sha }}
           COOP_DIRTY_HASH: clean

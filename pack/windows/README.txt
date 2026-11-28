@@ -13,13 +13,15 @@ Keep the black window open while you play. Close it to stop.
 
 Good to know
 ------------
-- Your progress is saved in your browser for http://127.0.0.1:8080, so use Start.bat
-  the same way next time and it is still there.
-- Your friend's link is new every time you start. Their progress is saved for that
-  link only: finish a run in one sitting, or play on the website if there is one.
-- To continue a saved co-op run, both of you need the same accounts as before, so
-  the guest needs the same link: keep the window open between sessions, or start
-  a new run.
+- The game asks you to make an account (a name and a password) the first time. Your
+  friend makes their own on the link you send. Everyone's Pokemon (the dex, candies,
+  eggs, unlocks) and saved runs are kept in the "saves" folder next to Start.bat, per
+  account, so they are there next time whatever link is used. Copy that folder to back
+  everything up. Anyone who can open your game can make an account, so share the link
+  only with people you trust.
+- The game works with the address http://127.0.0.1 or an https link (your friend's).
+  A plain http address that is not this PC's is refused by the browser's login cookie.
+- To continue a saved co-op run, both of you log in with the same accounts as before.
 - Nothing is installed. To remove it, delete this folder.
 - Logs are in the "logs" folder if something does not work.
 - Only this PC: run "Start.bat -NoTunnel" from a command prompt.

@@ -28,7 +28,7 @@ and when. [ARCHITECTURE.md](ARCHITECTURE.md) explains how the code implements it
 
 ## How to read this document
 
-- Every section has a fixed number, D1 to D46, plus D4a. The source code cites them (`DECISIONS D9`, `(D13)`) in
+- Every section has a fixed number, D1 to D48, plus D4a. The source code cites them (`DECISIONS D9`, `(D13)`) in
   hundreds of comments, so the numbers never change: a new rule gets a new number, and a changed rule is edited in place.
 - The sections are in number order (D4a follows D4). The table below groups them by topic.
 - "Host" and "guest" are the two seats; "the partner" is the other player. Text in braces, such as `{partner}`, is
@@ -40,14 +40,14 @@ and when. [ARCHITECTURE.md](ARCHITECTURE.md) explains how the code implements it
 | Topic | Sections |
 |---|---|
 | Connection and sync | D1 handshake, D2 sequencing, D3 determinism, D13 desyncs, D18 epochs, D24 payload validation |
-| Accounts and settings | D4 account data, D4a account writes and run end, D5 settings, D31 account import, D32 the starter select of both, D35 play again, D36 rules kept as they are, D37 find a partner, D38 the chat box |
+| Accounts and settings | D4 account data, D4a account writes and run end, D5 settings, D31 account import, D48 accounts on the server, D32 the starter select of both, D35 play again, D36 rules kept as they are, D37 find a partner, D38 the chat box |
 | Game modes | D39 Endless, D40 three players, D41 challenges |
 | Events | D33 timed events (Halloween and the others) |
 | Battles | D6 battle shape, D7 party and control, D8 commands, D34 trainers the run has met |
 | Between waves | D9 rewards, D10 prompts, D11 trade, D28 party edits, D29 Mystery Encounters, D30 eggs and vouchers |
 | Feel | D16 cosmetic channel, D17 AFK and take over, D27 pacing |
 | Saving and reconnecting | D19 saving, D20 disconnect and rejoin, D21 resume later |
-| Deploy and operations | D22 deploy shape, D23 relay hardening, D25 source link, D26 diagnostics log, D43 room counter, D46 players online |
+| Deploy and operations | D22 deploy shape, D23 relay hardening, D25 source link, D26 diagnostics log, D43 room counter, D46 players online, D48 accounts on the server |
 | Scope and process | D12 what is off, D14 tests, D15 reference fork (prior art) |
 
 ## Glossary
@@ -643,8 +643,8 @@ Mystery Encounters are on (D29), and `EggLapsePhase` runs (D30).
 - Caching: files under `assets/` whose name carries Vite's content hash are `immutable` for a year; `index.html` and
   every other file are `no-cache` with an `ETag`, so a new image is picked up at once.
 - The image is built from the repository with its submodules checked out (`assets/`, `locales/`). The build identity
-  (D1) comes from build arguments when there is no `.git`. `VITE_BYPASS_LOGIN=1` is set for the build: a co-op deploy
-  has no account server (the saves stay in the browser).
+  (D1) comes from build arguments when there is no `.git`. The build has accounts on this same server (D48,
+  `VITE_BYPASS_LOGIN=0`, `VITE_SERVER_URL=/coop/api`); the image of the browser tests is built with `BYPASS_LOGIN=1`.
 - The client debug API (`window.__coop`) is never in the image. A separate image built with `COOP_E2E=1` has it, for the
   browser tests against a container only.
 - **Two more shapes, the same protocol:**
@@ -903,8 +903,9 @@ step; the screens would not.
   (it first says where the file comes from) or Manage Data > Import Data reads it, and after a confirm it replaces this
   browser's account and reloads the page. The starter select and the co-op lobby then have the player's own Pokémon,
   candies, eggs and vouchers, and the partner's co-op starter select has them too (D32).
-- **Where it is offered:** Import Data is shown with local accounts (`bypassLogin`, as this fork's deploy builds), as in
-  dev, beta and app builds; a build with a PokéRogue server account stays as upstream.
+- **Where it is offered:** Import Data is shown with local accounts (`bypassLogin`, the website's build), with the
+  co-op server's own accounts (`coopAccounts`, D48: the import replaces the player's account on the server), as in dev,
+  beta and app builds; a build with a PokéRogue server account stays as upstream.
 - **Not during a co-op run:** the import reloads the page, so it is refused while a co-op session is open (checked when
   it is asked, when the file is read, and at the confirm).
 - **This browser's trainer and secret IDs stay** (as upstream's import already did): a host's saved co-op run is found
@@ -1393,6 +1394,38 @@ A **Co-op** tab after Keyboard (2026-11-13, Sam: "a category named coop in the s
   bars that are up follow it); teammate bars turned back on come with the next switch or wave.
 - `src/@types/settings.ts` (`CoopSettings`), `default-settings.ts`, `settings-manager.ts` (the category and the
   move), `settings-ui-items.ts` (`coopSettingsUiItems`), `coop-settings-ui-handler.ts` (`UiMode.SETTINGS_COOP`).
+
+## D48. Accounts on the co-op server
+
+Each player has their own account on the server, and their saves are kept there (2026-11-28, Sam: "per-user login, each
+trainer's Pokémon persist to their own account"). Nothing about co-op changes: D4, D4a and D21 hold as they were, with
+each player's account the one they log in with.
+
+- **What is kept per account:** the system save (the dex, candies, eggs, unlocks, vouchers, stats) and the five run slots.
+  The run history, the settings, the co-op slot (D19) and the co-op log stay in the browser.
+- **The game's own login:** the game is built with accounts (`VITE_BYPASS_LOGIN=0`), `VITE_COOP_ACCOUNTS=1` and
+  `VITE_SERVER_URL=/coop/api` (the Docker image and the Windows pack do; the website, built with `VITE_BYPASS_LOGIN=1`, keeps
+  local accounts). Its login and registration screens, `src/api/`, `saveAll` and the rest of the account code are upstream's
+  and unchanged: the server answers the requests of PokéRogue's server (`coop-server/src/accounts-api.ts`). `coopAccounts`
+  (`src/constants/app-constants.ts`) only hides what has no server here (Discord and Google login and linking), and offers
+  Import Data (D31): the import replaces the player's account on the server (the page reloads from it).
+- **The server** (`SAVE_DIR`, none: no accounts): `users/<name>/account.json` (name, scrypt-hashed password, the hashes of
+  the logins, the last slot, the daily runs cleared, the battles won), `system.json` and `session<slot>.json`. Names are
+  letters, numbers and underscores (16), not case-sensitive; a password is 6 to 128 characters. A login is a random token
+  (kept hashed, 90 days, 8 at once); a new password logs the other devices out. Writes land whole (a temporary file, then a
+  rename), one at a time per player. A save is checked only for being the right kind of object: the game's own loading and
+  migrations do the rest.
+- **One page saves at a time**, as at PokéRogue's server: the page that loaded the account last (`clientSessionId`) may save
+  it; another page of the same player is answered "session out of date" and reloads from the server. After a restart the
+  first page to save is taken.
+- **Limits:** a password cannot be guessed at the speed of a save: logins, registrations and password changes are 8 at once
+  and 6 a minute per address, and a name with ten wrong passwords in 15 minutes waits. Saves are at most 8 MiB. Anyone who
+  can reach the server may register: `ALLOW_REGISTRATION=0` closes it, `MAX_ACCOUNTS` (1000) caps it.
+- **Not in scope:** an admin panel, e-mail, a way to reset a lost password (whoever runs the server removes the player's
+  folder under `users/` to free the name; the saves go with it), and Discord and Google. The login cookie is `Secure`: a
+  browser takes it on `https` and on `localhost`/`127.0.0.1`, not on another plain `http` address.
+- **Not served here:** the website (GitHub Pages and the Cloudflare Worker, D22) has no accounts: it stays `VITE_BYPASS_LOGIN=1`
+  with the saves in the browser.
 
 ## See also
 

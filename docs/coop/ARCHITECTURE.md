@@ -68,6 +68,8 @@ deploy: one HTTP server on one port serves the built game from `STATIC_DIR` and 
 | `coop-server/src/limits.ts` | Per-IP limits, the client's address behind a proxy, the Origin rule |
 | `coop-server/src/static.ts` | The files of the build, with their cache rules |
 | `coop-server/src/client-logs.ts` | `POST /coop/log`, off by default |
+| `coop-server/src/accounts-api.ts` | `/coop/api`: the account and save requests the game makes to PokéRogue's server, answered here (D48) |
+| `coop-server/src/user-store.ts` | The players' accounts and saves on disk under `SAVE_DIR` (D48) |
 | `coop-server/scripts/load-test.ts` | Many rooms on loopback, to measure the relay |
 | `coop-server/scripts/log-view.ts` | Prints the client log lines of a room as one timeline |
 | `coop-server/test/` | The server's tests, run by `pnpm test:coop` |

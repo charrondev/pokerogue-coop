@@ -142,6 +142,8 @@ one left (a gym leader for a gym leader); only then does one come back.
 - **Menu > Egg Gacha** works in the middle of a run; your friend waits while you are in the machine.
 - What you catch is added to **your own** account (your starter select), and your account is saved at the start of every
   wave.
+- On a server that has logins (the Docker image, the Windows pack) you register a name and a password the first time, and your
+  account and runs are kept on the server: log in with it from any browser. The website keeps them in your browser instead.
 - Your friend's Pokémon are only borrowed on the co-op starter select: they are never added to your account, and candies
   you spend there are your own.
 

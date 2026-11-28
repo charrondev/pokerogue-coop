@@ -7,7 +7,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 # Hosting co-op
 
 Co-op needs two things: the game's files (a static site) and a small WebSocket **relay** that passes the two players' messages
-to each other. The relay keeps rooms in memory only; the players' accounts and saves stay in their own browsers.
+to each other. The relay keeps rooms in memory only. Where the game is served by `coop-server` (Docker, the Windows pack),
+the same server also keeps **the players' accounts**: each player registers a name and a password in the game, and their
+Pokémon and saved runs are kept on the server, in `SAVE_DIR` ([DECISIONS.md](DECISIONS.md), D48). The free website (GitHub
+Pages and a Cloudflare Worker) has no accounts: its players' saves stay in their browsers.
 
 `coop-server` does both on one port: it serves the production build of the game at `/` and the relay at `/coop` of the same
 address, so nothing has to be configured (see [DECISIONS.md](DECISIONS.md), D22).
@@ -16,7 +19,8 @@ address, so nothing has to be configured (see [DECISIONS.md](DECISIONS.md), D22)
 |---|---|
 | `GET /` | the game (the files of `dist/`) |
 | `wss://<your host>/coop` | the relay (`ws://` on an `http` page) |
-| `GET /healthz` | `{"ok":true,"rooms":1,"sockets":2,"trackedIps":1,"downloads":0,"uptimeS":…,"rssMb":…,"cpuMs":…}` |
+| `/coop/api/...` | the accounts and saves of the players: the requests the game makes to PokéRogue's server, answered from `SAVE_DIR` (only with `SAVE_DIR`; D48) |
+| `GET /healthz` | `{"ok":true,"rooms":1,"sockets":2,"trackedIps":1,"downloads":0,"accounts":3,"uptimeS":…,"rssMb":…,"cpuMs":…}` (`accounts`: the players registered, `null` without `SAVE_DIR`) |
 | `GET /coop/online` | `{"players":2}`: the players connected now, in a room or searching for a partner (D46); only a game built with `VITE_COOP_RELAY_URL` asks it |
 
 The server speaks plain HTTP. TLS is the job of whatever stands in front of it: the platform, a tunnel, Caddy.
@@ -65,8 +69,9 @@ It prints the Worker's address, `https://pokerogue-coop-relay.<your subdomain>.w
   `wss://pokerogue-coop-relay.<your subdomain>.workers.dev/coop`.
 - Actions > **Co-op website** > Run workflow (later, every push to `coop` publishes again).
 
-The site is `https://<you>.github.io/pokerogue-coop/`. The game loads from a sub-folder as it is. The players' accounts
-and saves stay in their browsers, for that address.
+The site is `https://<you>.github.io/pokerogue-coop/`. The game loads from a sub-folder as it is. It is built with local
+accounts (`VITE_BYPASS_LOGIN=1`): the players' accounts and saves stay in their browsers, for that address. For saves on a
+server, host with `coop-server` (below).
 
 With the GitHub and Wrangler command lines: `gh api -X POST repos/<you>/pokerogue-coop/pages -f build_type=workflow`,
 `gh variable set COOP_RELAY_URL --body wss://…/coop`, `gh workflow run coop-pages.yml`.
@@ -103,15 +108,19 @@ Cloudflare quick tunnel to it (no account), shows the `https://….trycloudflare
 and opens the game in the host's browser. Closing the window stops both. Nothing is installed, and no port is opened on
 the router or the firewall.
 
-- The host plays on `127.0.0.1:8080`, so their accounts and saved runs stay from one start to the next.
-- The friend's link is new at every start, and a browser keeps saves per address, so the friend's progress is kept for that
-  link only. A saved co-op run can be continued only with the same two accounts.
+- Everyone makes an account in the game (a name and a password), the friend on their link. Their Pokémon and saved runs
+  are kept in the pack's `saves` folder (`SAVE_DIR`), per account, whatever link they use: copy the folder to back them up.
+  Anyone who can open the game may register, so give the link to people you trust.
+- The host plays on `127.0.0.1:8080`, where a saved co-op run (kept in the browser, D19) stays from one start to the next.
+  A saved co-op run can be continued only with the same two accounts.
+- The login cookie is `Secure`: the browser takes it on `127.0.0.1` and on the friend's `https` link.
 - `Start.bat -NoTunnel`: this PC only. Logs are in the pack's `logs` folder.
 
 Building the pack (the zip of a release, `.github/workflows/coop-release.yml`, is made the same way):
 
 ```bash
-VITE_BYPASS_LOGIN=1 VITE_SOURCE_URL=https://github.com/<you>/pokerogue-coop pnpm build
+VITE_BYPASS_LOGIN=0 VITE_COOP_ACCOUNTS=1 VITE_SERVER_URL=/coop/api \
+  VITE_SOURCE_URL=https://github.com/<you>/pokerogue-coop pnpm build
 pwsh scripts/pack-windows.ps1          # downloads Node and cloudflared and checks their SHA-256
 ```
 
@@ -131,8 +140,11 @@ docker build -t pokerogue-coop \
   --build-arg VITE_SOURCE_URL=https://github.com/<you>/pokerogue-coop \
   --build-arg COOP_GIT_SHA=$(git rev-parse HEAD) .
 
-docker run --rm -p 8080:8080 pokerogue-coop
+docker run --rm -p 8080:8080 -v pokerogue-data:/data pokerogue-coop
 ```
+
+`/data` is where the players' accounts and saves are kept (`SAVE_DIR`): mount a volume or a folder there, or they go
+with the container. Back it up by copying it. It holds one folder per player under `users/`.
 
 Open <http://localhost:8080>, choose **Co-op** and **Host a game**; the second player opens the same address and **Join a
 game** with the code. In a checkout without the submodules: `git submodule update --init --recursive`.
@@ -142,7 +154,8 @@ game** with the code. In a checkout without the submodules: `git submodule updat
 | `VITE_SOURCE_URL` | **required** | Where the source of this build is published. The title screen links to it, as the AGPL asks of a service that runs a modified version (D25). A production build without it stops with an error. |
 | `COOP_GIT_SHA` | recommended | The commit, for the handshake (both players must run the same build). Without it the build says `unknown`, which still matches itself. |
 | `COOP_DIRTY_HASH` | no | `clean` unless you build a tree with changes. |
-| `COOP_E2E` | **never in a deploy** | `1` builds the image the browser tests run against: it exposes the debug API `window.__coop`. |
+| `COOP_E2E` | **never in a deploy** | `1` builds the image the browser tests run against: it exposes the debug API `window.__coop`. Build it with `BYPASS_LOGIN=1` too, so the tests are guests and need no account. |
+| `BYPASS_LOGIN` | `0` | `1` builds local accounts (saves in the browser, no login), as the website's build. |
 
 `Dockerfile.dev` is upstream's development image.
 
@@ -154,6 +167,9 @@ All optional; the defaults suit a game among friends.
 |---|---|---|
 | `PORT` | 8080 in the image, 8787 outside | listen port |
 | `STATIC_DIR` | `/app/dist` in the image | the build to serve; without one the server is only a relay |
+| `SAVE_DIR` | `/data` in the image | where the players' accounts and saves are kept (D48); without it the server has no accounts, and a game built with them cannot log in |
+| `ALLOW_REGISTRATION` | on | `0` closes registration: only the accounts that exist can log in |
+| `MAX_ACCOUNTS` | 1000 | the most accounts the server keeps |
 | `HOLD_MS` | 60000 | how long a seat is kept once **both** players are gone (D20) |
 | `ALLOWED_ORIGINS` | the page's own origin | comma list of origins that may open the relay (`*`: all). Needed only when the game is served from another address than the relay |
 | `TRUST_PROXY` | `private` | where the player's address comes from: `private` (a connection from this machine or a private network is a proxy, and the client is the first public address of `X-Forwarded-For`), a number of proxies, or `0` (never read the header) |
@@ -167,6 +183,12 @@ All optional; the defaults suit a game among friends.
 | `IDLE_ROOM_MS` | 1800000 | a room without a game frame for this long is closed |
 
 The relay does not log messages, tokens or addresses (a short salted hash stands for an address).
+
+Accounts: a password is kept as a salted scrypt hash, a login as the hash of a random token (90 days, 8 at once), and the
+server logs a registration by name only. There is no e-mail and no reset: to free a name, stop the server and remove
+`SAVE_DIR/users/<name>` (the player's saves go with it). The login cookie is `Secure`, so put TLS in front of any address
+that is not `localhost`. To use the accounts with the dev server (`pnpm start:dev` on 8000 and `pnpm coop:server` on 8787
+with `SAVE_DIR=./saves`): `VITE_BYPASS_LOGIN=0 VITE_COOP_ACCOUNTS=1 VITE_SERVER_URL=http://localhost:8787/coop/api pnpm start:dev`.
 
 ## Players' logs
 
