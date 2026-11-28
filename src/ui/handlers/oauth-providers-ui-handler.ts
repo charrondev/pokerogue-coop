@@ -1,4 +1,5 @@
 import { globalScene } from "#app/global-scene";
+import { coopAccounts } from "#constants/app-constants";
 import { TextStyle } from "#enums/text-style";
 import { LoginRegisterInfoContainerUiHandler } from "#ui/login-register-info-container-ui-handler";
 import { addTextObject } from "#ui/text";
@@ -69,6 +70,10 @@ export abstract class OAuthProvidersUiHandler extends LoginRegisterInfoContainer
   }
 
   protected processExternalProvider(): void {
+    // The co-op server's accounts have a name and a password only (D48): there is no Discord or Google to log in with
+    if (coopAccounts) {
+      return;
+    }
     const titleX = 22;
     this.externalPartyTitle
       .setText(i18next.t("menu:orUse"))

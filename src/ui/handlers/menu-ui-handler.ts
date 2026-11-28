@@ -3,7 +3,7 @@ import { loggedInUser, updateUserInfo } from "#app/account";
 import { audioManager } from "#app/global-audio-manager";
 import { globalScene } from "#app/global-scene";
 import { handleTutorial, Tutorial } from "#app/tutorial";
-import { bypassLogin, isApp, isBeta, isDev } from "#constants/app-constants";
+import { bypassLogin, coopAccounts, isApp, isBeta, isDev } from "#constants/app-constants";
 import { notSavedText, saveCoopAccount } from "#coop/save/account-save";
 import { systemImportAvailable } from "#coop/save/import-account";
 import { endSession } from "#coop/save/resync-run";
@@ -650,6 +650,7 @@ export class MenuUiHandler extends OptionSelectUiHandler {
       case MenuOptions.MANAGE_DATA:
         if (
           !bypassLogin
+          && !coopAccounts
           && !this.manageDataConfig.options.some(
             o =>
               o.label === i18next.t("menuUiHandler:linkDiscord")

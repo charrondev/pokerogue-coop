@@ -7,7 +7,7 @@
 import { defaultStarterSpecies, saveKey } from "#app/constants";
 import { globalScene } from "#app/global-scene";
 import { speciesDataRegistry } from "#app/global-species-data-registry";
-import { bypassLogin, isApp, isBeta, isDev } from "#constants/app-constants";
+import { bypassLogin, coopAccounts, isApp, isBeta, isDev } from "#constants/app-constants";
 import { savedCoopRuns } from "#coop/save/save-files";
 import { coopText } from "#coop/ui/text";
 import { allMoves } from "#data/data-lists";
@@ -99,11 +99,12 @@ export function gameImportCatalog(): ImportCatalog {
 }
 
 /**
- * Where the account import is offered: as upstream (beta, dev and app builds), and with local accounts (`bypassLogin`), which
- * have no server account to protect. A co-op deploy has local accounts (D22).
+ * Where the account import is offered: as upstream (beta, dev and app builds), with local accounts (`bypassLogin`), which
+ * have no server account to protect, and with the co-op server's own accounts (`coopAccounts`, D48): the import replaces the
+ * player's account on that server. A build with PokéRogue's server accounts stays as upstream.
  */
 export function systemImportAvailable(): boolean {
-  return isBeta || isDev || isApp || bypassLogin;
+  return isBeta || isDev || isApp || bypassLogin || coopAccounts;
 }
 
 /**

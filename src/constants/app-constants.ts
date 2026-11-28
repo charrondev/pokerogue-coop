@@ -20,6 +20,14 @@ export const IS_TEST = import.meta.env.MODE === "test";
 
 export const bypassLogin = import.meta.env.VITE_BYPASS_LOGIN === "1";
 
+/**
+ * `true` when the accounts are the co-op server's own (DECISIONS D48): the game logs in at `VITE_SERVER_URL` (`/coop/api` of
+ * the page's origin), a server that keeps each player's saves. There is no Discord or Google login, and Import Data may bring
+ * a pokerogue.net save into the account. Not set: accounts are PokéRogue's own server (`VITE_BYPASS_LOGIN=0`) or the browser's
+ * (`VITE_BYPASS_LOGIN=1`).
+ */
+export const coopAccounts = !bypassLogin && import.meta.env.VITE_COOP_ACCOUNTS === "1";
+
 /** The ratio at which PRSFX sound volumes are played is adjusted since they are sigificantly louder. */
 export const PRSFX_SOUND_ADJUSTMENT_RATIO = 0.5;
 
