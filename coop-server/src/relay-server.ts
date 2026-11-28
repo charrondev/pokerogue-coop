@@ -10,6 +10,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { Duplex } from "node:stream";
 import { type RawData, type WebSocket, WebSocketServer } from "ws";
+import { createAccountsApi } from "./accounts-api.ts";
 import { type ClientLogOptions, createClientLogHandler } from "./client-logs.ts";
 import { clientIp, DEFAULT_LIMITS, IpLimiter, ipTag, originAllowed, type RelayLimits } from "./limits.ts";
 import { MatchQueue } from "./matchmaker.ts";
@@ -34,6 +35,7 @@ import {
 import { otherSeat, RoomRegistry } from "./room-registry.ts";
 import { createStaticHandler, type StaticHandler } from "./static.ts";
 import { logField, requestUrl } from "./untrusted.ts";
+import { UserStore } from "./user-store.ts";
 
 const OPEN = 1; // WebSocket.OPEN
 
@@ -83,6 +85,15 @@ export interface RelayServerOptions {
   path?: string;
   /** The client diagnostics log (D26, `POST <path>/log`); off unless `enabled` */
   clientLogs?: ClientLogOptions;
+  /**
+   * Where the players' accounts and saves are kept (D48, `<path>/api`: a PokéRogue-compatible account and save API). Without
+   * it the server has no accounts, and a game built with local accounts (`VITE_BYPASS_LOGIN=1`) keeps its saves in the browser.
+   */
+  saveDir?: string;
+  /** Whether a new account may be registered (D48). Default `true`. */
+  allowRegistration?: boolean;
+  /** Most accounts the server keeps (D48). Default 1000. */
+  maxAccounts?: number;
   /** Injected for tests. */
   now?: () => number;
   log?: (message: string) => void;
@@ -143,7 +154,7 @@ function refuseUpgrade(socket: Duplex, status: 400 | 403 | 404 | 429, text: stri
  * Start the server of a co-op deploy (DECISIONS D22, D23): the relay that pairs two sockets by join code and forwards text
  * frames between them, at `/coop`; `GET /healthz`; and, if asked, the files of the production build.
  * The relay never interprets game messages. A dropped player keeps their seat and can take it back with the seat token they
- * were given when they joined. Everything is in memory.
+ * were given when they joined. The rooms are in memory; the players' accounts and saves (D48) are the one thing kept on disk, when asked.
  */
 export function startRelayServer(options: RelayServerOptions): Promise<RelayServer> {
   const log = options.log ?? (() => {});
@@ -162,6 +173,14 @@ export function startRelayServer(options: RelayServerOptions): Promise<RelayServ
   const files: StaticHandler | null =
     options.staticDir === undefined ? null : createStaticHandler({ root: options.staticDir });
   const clientLog = createClientLogHandler({ ...options.clientLogs, allowedOrigins, now, log });
+  const userStore =
+    options.saveDir === undefined
+      ? null
+      : new UserStore(options.saveDir, {
+          now,
+          log,
+          ...(options.maxAccounts === undefined ? {} : { maxAccounts: options.maxAccounts }),
+        });
 
   const sockets = new Map<string, RoomSockets>();
   /** The matchmaking queue (D37): its players have their own connections, outside the rooms */
@@ -213,6 +232,19 @@ export function startRelayServer(options: RelayServerOptions): Promise<RelayServ
 
   // #region HTTP: health and files
 
+  /** The accounts and saves of the players (D48); without a `saveDir` this server has none, and answers 404 */
+  const accounts =
+    userStore === null
+      ? null
+      : createAccountsApi({
+          store: userStore,
+          allowedOrigins,
+          allowRegistration: options.allowRegistration ?? true,
+          playersOnline: () => playersOnline(),
+          now,
+          log,
+        });
+
   /** The players connected right now (D46): every seat of a room that has its connection, and everyone searching (D37) */
   const playersOnline = (): number => {
     let players = matches.size;
@@ -259,6 +291,7 @@ export function startRelayServer(options: RelayServerOptions): Promise<RelayServ
         ok: true,
         ...stats(),
         clientLogs: options.clientLogs?.enabled === true,
+        accounts: userStore?.size ?? null,
         uptimeS: Math.round((now() - startedAt) / 1000),
         rssMb: Math.round(process.memoryUsage().rss / 1_048_576),
         cpuMs: Math.round((usage.user + usage.system) / 1000),
@@ -269,6 +302,21 @@ export function startRelayServer(options: RelayServerOptions): Promise<RelayServ
     }
     if (pathname === `${path}/log`) {
       clientLog(request, response, clientIp(request, trustProxy));
+      return;
+    }
+    if (pathname.startsWith(`${path}/api/`)) {
+      if (accounts === null) {
+        response.writeHead(404, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" });
+        response.end("coop server: no accounts here");
+        return;
+      }
+      accounts(
+        request,
+        response,
+        clientIp(request, trustProxy),
+        pathname.slice(`${path}/api`.length),
+        url.searchParams,
+      );
       return;
     }
     if (pathname === `${path}/online`) {

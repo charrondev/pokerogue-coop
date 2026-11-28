@@ -428,7 +428,7 @@ const DRAIN_MAX_MS = 5000;
  * to read the answer. Closing a socket the client is still writing to resets it, and on some systems the client then sees
  * the reset instead of the answer. An upload past the cap or the time is cut off.
  */
-function drain(request: IncomingMessage): void {
+export function drain(request: IncomingMessage): void {
   let drained = 0;
   const timer = setTimeout(() => request.destroy(), DRAIN_MAX_MS);
   timer.unref();
@@ -444,13 +444,13 @@ function drain(request: IncomingMessage): void {
   request.resume();
 }
 
-type Body = { ok: true; body: Buffer } | { ok: false; reason: "tooLarge" | "aborted" };
+export type Body = { ok: true; body: Buffer } | { ok: false; reason: "tooLarge" | "aborted" };
 
 /**
  * Read a body, counting bytes. Past `maxBytes` it stops keeping them at once: the caller answers 413 with `Connection: close`
  * and the server drops the rest of the upload when the answer is out (answering first, so that the client sees it).
  */
-function readBody(request: IncomingMessage, maxBytes: number): Promise<Body> {
+export function readBody(request: IncomingMessage, maxBytes: number): Promise<Body> {
   return new Promise(resolve => {
     const chunks: Buffer[] = [];
     let size = 0;

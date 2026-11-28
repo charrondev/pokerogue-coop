@@ -29,6 +29,8 @@ For development, the game (on Vite's port 8000) connects to this relay with `VIT
 | `PORT` | 8787 | listen port |
 | `HOST` | all addresses | the address to listen on |
 | `STATIC_DIR` | none | a build of the game to serve (`GET /`, with the cache rules of `docs/coop/HOSTING.md`) |
+| `SAVE_DIR` | none | where the players' accounts and saves are kept (`/coop/api`, DECISIONS D48); without it the server has no accounts |
+| `ALLOW_REGISTRATION`, `MAX_ACCOUNTS` | on, 1000 | `0` closes registration; the most accounts kept |
 | `HOLD_MS` | 60000 | how long a disconnected seat stays reserved once both players are gone |
 | `ALLOWED_ORIGINS` | the page's own origin | comma list of origins that may connect; `*` allows all. A client without an `Origin` header (a script) is allowed |
 | `TRUST_PROXY` | `private` | `private`, a number of proxies, or `0`: where the player's address comes from (`docs/coop/HOSTING.md`) |
@@ -43,6 +45,11 @@ For development, the game (on Vite's port 8000) connects to this relay with `VIT
 (`downloads`: files being sent right now).
 `GET /coop/online` answers `{"players":…}`, the title screen's players online (DECISIONS D46): the connected seats of the
 rooms and the players searching for a partner, with CORS for `ALLOWED_ORIGINS`.
+`/coop/api/...` is the account and save API of the players (DECISIONS D48): `src/accounts-api.ts` answers the requests the game
+makes to PokéRogue's server (`src/api/` of the game) from the files `src/user-store.ts` keeps in `SAVE_DIR/users/<name>/`:
+`account.json` (the password as a salted scrypt hash, the logins as hashes), `system.json` (the account) and
+`session0.json` to `session4.json` (the saved runs). Without `SAVE_DIR` it answers `404`. `GET /healthz` has `accounts`, the
+number registered.
 Logs name rooms, seats and reasons, never a message, a token or an address (a short salted hash stands for an address).
 
 ## Protocol
@@ -111,7 +118,8 @@ the Worker keeps them in its `Matchmaker` Durable Object, where one address keep
 
 ## Not in scope
 
-Authentication beyond code + token, TLS (terminate it in front), persistence. A room code is a shared secret between two
+Authentication beyond code + token (the players' accounts, D48, are for their saves and do not guard a room), TLS
+(terminate it in front), persistence of rooms (the accounts and saves are kept; rooms are not). A room code is a shared secret between two
 friends, not an access control; the limits make guessing one pointless (60 attempts a minute from one address, against
 about 10^9 codes), they do not make a room private.
 

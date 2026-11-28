@@ -65,6 +65,10 @@ const clientLogs = {
 /** The relay's own lines, with the time (the client lines carry theirs) */
 const log = (line: string): void => console.log(`${new Date().toISOString()} ${line}`);
 
+// The players' accounts and saves (D48): kept in this directory; unset, the server has no accounts
+const saveDir = process.env["SAVE_DIR"] === "" ? undefined : process.env["SAVE_DIR"];
+const allowRegistration = process.env["ALLOW_REGISTRATION"] !== "0";
+
 const host = process.env["HOST"];
 const relay = await startRelayServer({
   port,
@@ -75,6 +79,9 @@ const relay = await startRelayServer({
   allowedOrigins,
   trustProxy: trustProxyFromEnv(process.env["TRUST_PROXY"]),
   clientLogs,
+  ...(saveDir === undefined ? {} : { saveDir }),
+  allowRegistration,
+  maxAccounts: envNumber("MAX_ACCOUNTS", 1000),
   log,
 });
 console.log(
@@ -82,7 +89,7 @@ console.log(
     staticDir === undefined ? "no static files" : `files from ${staticDir}`
   }; seat hold ${holdMs} ms, origins ${allowedOrigins === null ? "same origin" : allowedOrigins.join(",")}; client logs ${
     clientLogs.enabled ? `on${logDir ? ` (files in ${logDir})` : ""}` : "off"
-  })`,
+  }; accounts ${saveDir === undefined ? "off" : `in ${saveDir}${allowRegistration ? "" : " (registration closed)"}`})`,
 );
 
 const shutdown = (): void => {
