@@ -105,6 +105,12 @@ import Phaser from "phaser";
 
 const COLUMNS = 9;
 const ROWS = 9;
+/**
+ * Minimum time between two rows scrolled by the mouse wheel, in ms (10 rows per second at most).
+ * Trackpads with accelerated / inertial scrolling (e.g. macOS) fire dozens of wheel events per second, which
+ * would otherwise fling through the whole grid in an instant.
+ */
+const WHEEL_SCROLL_MIN_INTERVAL_MS = 100;
 const STARTER_ICONS_CURSOR_X_OFFSET = -3;
 const STARTER_ICONS_CURSOR_Y_OFFSET = 1;
 
@@ -240,6 +246,8 @@ export class StarterSelectUiHandler extends MessageUiHandler {
 
   private starterBoxContainer: Phaser.GameObjects.Container;
   private gridPointerHitAreas: PointerHitAreaManager | null = null;
+  /** `performance.now()` of the last row scrolled by the mouse wheel, used to cap the scroll speed */
+  private lastWheelScrollTime = Number.NEGATIVE_INFINITY;
   private filterPointerHitAreas: PointerHitAreaManager | null = null;
   private partyColumnPointerHitAreas: PointerHitAreaManager | null = null;
   private outsideCancelHitAreas: PointerHitAreaManager | null = null;
@@ -654,6 +662,7 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       this.setCursor(0);
       this.tryUpdateValue(0);
 
+      this.gridPointerHitAreas?.setWheelHandler(direction => this.handlePointerWheel(direction));
       this.updatePointerHitAreas();
 
       handleTutorial(Tutorial.STARTER_SELECT);
@@ -2827,6 +2836,62 @@ export class StarterSelectUiHandler extends MessageUiHandler {
       && !this.startCursorObj.visible
       && !this.randomCursorObj.visible
     );
+  }
+
+  /**
+   * The mouse wheel scrolls the starter grid by one row per notch, the same way the arrow keys scroll once the cursor
+   * is already on the top or bottom row. It does not wrap, and it does not leave the grid for the filter bar.
+   * An open filter dropdown takes the wheel instead and moves through its options.
+   */
+  private handlePointerWheel(direction: -1 | 1): void {
+    if (
+      !this.isPointerInputEnabled()
+      || !this.canHandlePointer()
+      || this.tutorialActive
+      || this.isAwaitingActionInput
+    ) {
+      return;
+    }
+
+    if (this.filterBar.openDropDown) {
+      if (!this.filterMode) {
+        this.setFilterMode(true);
+      }
+      this.processInput(direction < 0 ? Button.UP : Button.DOWN);
+      return;
+    }
+
+    // Co-op locks the screen once this player is ready (or the lobby has closed). Same gate as the arrow keys.
+    if (this.coopUi?.processInput(direction < 0 ? Button.UP : Button.DOWN)) {
+      return;
+    }
+
+    const numberOfRows = Math.ceil(this.filteredStarterIds.length / COLUMNS);
+    const maxScroll = Math.max(0, numberOfRows - ROWS);
+    const nextScroll = Math.min(Math.max(this.scrollCursor + direction, 0), maxScroll);
+    if (nextScroll === this.scrollCursor) {
+      return;
+    }
+
+    // Cap the scroll speed. Wheel events that arrive too soon are dropped (not queued), so the grid stops as soon as
+    // the wheel / trackpad inertia does.
+    const now = performance.now();
+    if (now - this.lastWheelScrollTime < WHEEL_SCROLL_MIN_INTERVAL_MS) {
+      return;
+    }
+    this.lastWheelScrollTime = now;
+
+    this.scrollCursor = nextScroll;
+    this.updateScroll();
+
+    if (this.isGridFocused()) {
+      const onScreenCount = Math.min(ROWS * COLUMNS, this.filteredStarterIds.length - this.scrollCursor * COLUMNS);
+      if (onScreenCount > 0) {
+        this.setCursor(Math.min(this.cursor, onScreenCount - 1));
+      }
+    }
+
+    this.getUi().playSelect();
   }
 
   private leaveNonGridFoci(): void {
